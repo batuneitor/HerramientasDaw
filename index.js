@@ -1,0 +1,138 @@
+/* Utilizando los Paquetes o Módulos */ 
+const express = require('express');
+const db = require('./db');
+const cors = require('cors');
+
+
+/* Inicializando / Configurando la Aplicación */ 
+
+const app = express();
+app.use(express.json());
+app.use(cors());
+
+/* Estructura de Respuesta */
+var respuesta = {
+    correcto : true,
+    mensaje : ""
+}
+
+
+/* Creación de Métodos que vamos a exponer a través de API */
+
+/* Endpoint: http://127.0.0.1:3000/Alumnos/Listar */
+app.get('/Alumnos/Listar', (req, res) => {
+    
+    /* Variable a devolver */
+    var lista;
+        
+    /* Llenando la Lista con la BD */
+    var sql = "Select * From Alumnos";
+    db.query(sql, (error,results) => {
+
+        if(error){
+            return res.status(500).send('Error al hacer consulta');
+        }else{
+            lista = results;
+            return res.status(200).json(lista);
+        }
+    });
+
+});
+
+/* Endpoint: http://127.0.0.1:3000/Alumnos/Registrar 
+   Body: { nombre, apellido, edad}
+
+   Formato json:
+   {
+   "nombre" : "",
+   "apellido" : "",
+   "edad" : 0
+   }
+*/
+app.post('/Alumnos/Registrar', (req, res) => {
+
+    /* Obtenemos los valores que llegaron a través de json */
+    const { nombre, apellido, edad} = req.body;
+
+    /* Armado del sql */
+    const sql = 'Insert into Alumnos(Id,Nombre,Apellido,Edad)  VALUES (null,?,?,?)';
+    const values = [nombre, apellido, edad];
+
+    /* Insertar valores en BD */
+    db.query(sql, values, (err, results) => {
+        if (err) {
+
+            respuesta.correcto = false;
+            respuesta.mensaje = 'Error al insertar: ' + err;
+
+            return res.status(500).json(respuesta);
+        }else{
+            respuesta.correcto = true;
+            respuesta.mensaje = 'Usuario insertado con ID: ' + results.insertId;
+
+            return res.status(201).json(respuesta);
+        }
+    });
+});
+
+
+app.get('/Alumnos/Notas/Reporte', (req, res) => {
+    var lista;
+     
+    const sql = "Select A.Nombre, A.Apellido, AVG(N.Nota) as Promedio From Notas N JOIN Alumnos A ON N.IdAlumno = A.Id GROUP BY A.Nombre, A.Apellido"
+
+    db.query(sql, (error,results) => {
+
+        if(error){
+            return res.status(500).send('Error al hacer consulta');
+        }else{
+            lista = results;
+            return res.status(200).json(lista);
+        }
+    });
+});
+
+app.get('/Alumnos/Notas/ReporteIndividual/:id', (req, res) => {
+    var lista;
+    const IdAlumno = req.params.id;
+  
+    const sql = "Select A.Id, A.Nombre, A.Apellido, N.Nota as Calificacion From Alumnos A JOIN Notas N On A.Id = N.IdAlumno Where A.Id = ?"
+    const values = [IdAlumno];
+
+    db.query(sql, values, (error,results) => {
+
+        if(error){
+            return res.status(500).send('Error al hacer consulta');
+        }else{
+            lista = results;
+            return res.status(200).json(lista);
+        }
+    });
+});
+
+
+/* Lenvantando el Servidor */
+
+const hostname='127.0.0.1';
+const port = 3000;
+
+app.listen(port, hostname, () => {
+  
+  console.log(`Servidor corriendo en http://${hostname}:${port}/`);
+});
+
+app.get('/Alumnos/Notas/Reporte', (req, res) => {
+    var lista;
+     
+    const sql = "Select A.Nombre, A.Apellido, AVG(N.Nota) as Promedio From Notas N JOIN Alumnos A ON N.IdAlumno = A.Id GROUP BY A.Nombre, A.Apellido"
+
+    db.query(sql, (error,results) => {
+
+        if(error){
+            return res.status(500).send('Error al hacer consulta');
+        }else{
+            lista = results;
+            return res.status(200).json(lista);
+        }
+    });
+});
